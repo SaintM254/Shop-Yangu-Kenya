@@ -9,13 +9,24 @@ worth being clear about which is which before you make yourself an admin.
 | | A **shop owner** | A **platform admin** |
 |---|---|---|
 | Signs in at | `/login/` | `/admin/` |
-| Sees | One shop: its products, sales, customers, money | Every shop's *name and status* — and nothing inside them |
-| Can | Run the shop | Pause a shop, see who is signed in |
-| Cannot | See any other shop | Read any shop's sales, products or customers |
+| Sees | One shop: its products, sales, customers, money | Every shop's *aggregates*: takings per day, receipts, credit outstanding, product count and stock value, owner's name and email, live sessions, M-Pesa shortcode and whether secrets are in place |
+| Can | Run the shop | Pause a shop, see who is signed in, end their sessions, add notes |
+| Cannot | See any other shop | See a product or customer *by name*, an individual receipt or sale line, any password, or any M-Pesa passkey or consumer secret |
 
-That last row is enforced in the database itself, not just hidden in a page. A
-platform admin who tried to pull a shop's takings would be refused by the
-database, not by a button.
+That last row is enforced in the database itself, not just hidden in a page:
+the console reads three functions (`admin_shops`, `admin_sessions`,
+`admin_totals`) that return aggregates only, and the M-Pesa view
+(`v_mpesa_tills`) deliberately carries only the shortcode, the environment and
+a yes/no "configured" — never the keys.
+
+> **An honest note the older version of this page did not make.** The console
+> *does* show money: lifetime takings, today's takings, credit outstanding,
+> product count and stock value, and a 30-day takings table per shop (via
+> **Details**). That is the platform's view of a shop — it is how a person
+> running the platform sees whether a shop is healthy. What it never shows is
+> *who bought what*: no customer names, no product names, no individual
+> receipts. The demo shop in a fresh database is exactly what you see: the
+> numbers are seeded fiction, not a real shop's records.
 
 ---
 
@@ -102,10 +113,14 @@ node scripts/build-sql.js --email you@example.com --name "Your Name"
 
 Worth doing once, so you know the boundary is real.
 
-- You should see a list of shops, with their names and whether they are active.
+- You should see a list of shops with their lifetime takings, credit
+  outstanding, and whether they are active.
 - You should see how many people are signed in, and how many shops exist.
-- You should **not** find any screen showing one shop's individual sales,
-  customers or products. There is not one to find.
+- Open **Details** on a shop: a 30-day takings table, product count and stock
+  value, the M-Pesa shortcode and whether its secrets are configured.
+- You should **not** find any screen showing a customer's name, a product's
+  name, or one shop's individual receipts. There is not one to find — only
+  totals, counts and the owner's contact.
 
 ---
 
@@ -114,7 +129,7 @@ Worth doing once, so you know the boundary is real.
 - [ ] `apply-super-admin.sql` reported **Success** or **APPLIED**.
 - [ ] `/admin/` accepts your admin email and sends a code.
 - [ ] After signing in, you see a list of shops.
-- [ ] You cannot reach any shop's takings from the console.
+- [ ] The only money you can see is *totals* — no customer or product names, no individual receipts.
 
 ---
 
