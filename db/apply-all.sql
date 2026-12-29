@@ -31,7 +31,7 @@ begin;
 
 do $mig$
 begin
-  if exists (select 1 from app_schema where file = 'apply-all.sql' and checksum = '9d528342ea4b8ad8') then
+  if exists (select 1 from app_schema where file = 'apply-all.sql' and checksum = 'd504a6191e9941f4') then
     raise notice 'Already applied — nothing to do.';
     return;
   end if;
@@ -118,9 +118,9 @@ $$;
 -- ---------------------------------------------------------------------------
 -- 2. The shop, and the one login that belongs to it
 --
---    One login per shop, as the product decided: no staff accounts, no roles
---    to switch between. The only other role is the platform's own super
---    admin, which is not a shop and is not created by the sign-up flow.
+--    One login per shop, as the product decided: no staff accounts. The one
+--    other role is the platform's super admin — not created by the sign-up
+--    flow, but allowed to own a shop of its own, so one address can run both.
 -- ---------------------------------------------------------------------------
 
 create table if not exists shops (
@@ -158,7 +158,8 @@ create table if not exists shop_settings (
 
 create table if not exists logins (
   id                 uuid primary key default gen_random_uuid(),
-  -- A super admin belongs to no shop. A shop owner must have one.
+  -- A shop owner must have a shop. A platform admin may own one too: the
+  -- platform runs a shop of its own, signed in with the same address.
   shop_id            uuid references shops (id) on delete cascade,
   email              citext      not null unique,
   name               text        not null,
@@ -180,8 +181,11 @@ create table if not exists logins (
   password_set_at    timestamptz,
   created_at         timestamptz not null default now(),
   updated_at         timestamptz not null default now(),
-  constraint super_admin_has_no_shop
-    check ((role = 'super_admin' and shop_id is null) or (role = 'owner' and shop_id is not null))
+  -- One address may be both the platform admin AND the owner of their own
+  -- shop (they run the shop daily and occasionally open the console). The
+  -- only hard rule left: every shop must have an owner login attached.
+  constraint owner_has_shop
+    check (role <> 'owner' or shop_id is not null)
 );
 
 create index if not exists logins_shop_idx on logins (shop_id);
@@ -1735,6 +1739,13 @@ create policy sessions_shop_isolation on sessions
   for all to syk_app
   using (shop_id = current_shop()) with check (shop_id = current_shop());
 
+-- The platform admin, when acting inside a transaction that set
+-- syk.super_admin = 'on', may read, re-point and revoke sessions of any shop.
+-- This is what "End session" on the console, and pausing a shop, actually do.
+create policy sessions_admin_all on sessions
+  for all to syk_app
+  using (is_super_admin()) with check (is_super_admin());
+
 -- M-Pesa requests are created by a definer function and finished by the
 -- callback, which has no shop in scope until it has resolved the secret.
 -- Reads are scoped; the two writes are opened narrowly.
@@ -1763,10 +1774,10 @@ revoke truncate on all tables in schema public from syk_app;
 comment on role syk_app is
   'The API role: sells, records, reads. Cannot delete money, edit history, or read M-Pesa secrets.';
 comment on table logins is
-  'One login per shop, role owner. Plus platform-level super_admin rows with shop_id null. No staff/cashier roles.';
+  'One login per shop, role owner. Plus platform-level super_admin rows, which may also own a shop. No staff/cashier roles.';
 
   delete from app_schema where file = 'apply-all.sql';
-  insert into app_schema (file, checksum, applied_at) values ('apply-all.sql', '9d528342ea4b8ad8', now());
+  insert into app_schema (file, checksum, applied_at) values ('apply-all.sql', 'd504a6191e9941f4', now());
   raise notice 'APPLIED.';
 end
 $mig$;

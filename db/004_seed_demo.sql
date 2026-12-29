@@ -278,8 +278,13 @@ declare
 begin
   insert into logins (shop_id, email, name, role, email_verified_at)
   values (null, p_email, p_name, 'super_admin', now())
+  /* Promoting an address keeps its shop. The platform runs a shop of its own,
+     and one address may hold both roles: sign in at /login/ and you land on
+     the till; the console is at /admin/. Detaching an owner from their shop
+     was the old behaviour; it stranded the shop behind an address that could
+     never open it. */
   on conflict (email) do update
-    set role = 'super_admin', shop_id = null, email_verified_at = coalesce(logins.email_verified_at, now())
+    set role = 'super_admin', email_verified_at = coalesce(logins.email_verified_at, now())
   returning id into v_id;
 
   return v_id;

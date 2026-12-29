@@ -16,6 +16,9 @@
       </button>
     </div>
     <div class="raillinks" id="railLinks"></div>
+    <!-- Only for the one login that runs the platform as well: the way back to
+         the console. paintConsole() in shell.js fills it; invisible otherwise. -->
+    <div class="railconsole" id="railConsole" hidden></div>
     <!-- What has not reached the server yet. Hidden until there is something
          to say; filled by paintOutbox() in backend.js and redrawn on every
          write, so a shop that sold through a dead connection can see it. -->
@@ -842,6 +845,7 @@
       </button>
     </div>
     <div id="drawerLinks" style="display:flex;flex-direction:column;gap:2px"></div>
+    <div id="drawerConsole" hidden></div>
     <button class="drawerout" type="button" data-signout>
       <svg class="ic"><use href="#i-log-out"/></svg><span>Sign out</span>
     </button>

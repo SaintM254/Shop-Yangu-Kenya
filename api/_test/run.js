@@ -1179,6 +1179,70 @@ group('Neon Auth: the setting that silently breaks sign-in');
   env.NEON_AUTH_BASE_URL = '';
 }
 
+group('the console onboards a client shop');
+{
+  /* The admin signs in fresh. The console creates the shop AND the owner's
+     login, and emails the new owner a code — the way a sales call becomes a
+     running shop without anyone sharing a password. */
+  jar = {};
+  await call('POST', '/api/admin/signin', { email: 'admin@shopyangu.co.ke' });
+  const av = await call('POST', '/api/admin/signin/verify', {
+    email: 'admin@shopyangu.co.ke',
+    code: lastCode(),
+  });
+  ok('the admin is back in the console', av.status === 200, `status ${av.status}`);
+
+  /* A refusal: invalid email, and nothing is written. */
+  const bad = await call('POST', '/api/admin/shops', {
+    shop: 'Ghost Duka', ownerName: 'Nobody', ownerEmail: 'not-an-email', planKes: 1500,
+  });
+  ok('an invalid email is refused before anything is written', bad.status === 400);
+
+  const c = await call('POST', '/api/admin/shops', {
+    shop: 'Jirani Suppliers', ownerName: 'Kamau Jirani', ownerEmail: 'kamau@jirani.co.ke', planKes: 1500,
+  });
+  ok('a client shop is created from the console', c.status === 200 && c.body.created === true,
+    `status ${c.status} ${JSON.stringify(c.body)}`);
+  ok('and the owner was emailed a code (console mailer in tests)', c.body.emailed === true);
+
+  /* The code the owner was sent actually signs them in to THEIR shop. */
+  jar = {};
+  const first = await call('POST', '/api/auth/signin/verify', {
+    email: 'kamau@jirani.co.ke', code: lastCode(),
+  });
+  ok('the new owner signs in with the code they were sent',
+    first.status === 200 && first.body.next === 'dashboard', `status ${first.status} next ${first.body.next}`);
+  const theirBoot = await call('GET', '/api/bootstrap');
+  ok('and their bootstrap carries their shop', theirBoot.status === 200 && theirBoot.body.shop.name === 'Jirani Suppliers',
+    `status ${theirBoot.status}`);
+
+  /* Duplicate address: refused, and no second shop appears. */
+  jar = {};
+  await call('POST', '/api/admin/signin', { email: 'admin@shopyangu.co.ke' });
+  await call('POST', '/api/admin/signin/verify', { email: 'admin@shopyangu.co.ke', code: lastCode() });
+  const dupe = await call('POST', '/api/admin/shops', {
+    shop: 'Second Duka', ownerName: 'Kamau Again', ownerEmail: 'kamau@jirani.co.ke', planKes: 1500,
+  });
+  ok('an address that already has an account is refused', dupe.status === 400);
+
+  /* The console can attach its own shop to the admin account: one address,
+     one sign-in, the till and the console. The cookie already in hand must
+     keep working — it is re-pointed at the shop, not signed out. */
+  const o = await call('GET', '/api/admin/overview');
+  ok('the admin does not own a shop yet', o.body.admin.shopId == null);
+  const self = await call('POST', '/api/admin/shops', { shop: 'Yangu Supplies', attachToSelf: true, planKes: 0 });
+  ok('the admin can create and attach their own shop', self.status === 200 && self.body.attached === true,
+    `status ${self.status} ${JSON.stringify(self.body)}`);
+  const sameCookie = await call('GET', '/api/bootstrap');
+  ok('the same cookie now opens the shop (no sign-out round trip)', sameCookie.status === 200,
+    `status ${sameCookie.status}`);
+  ok('and it is the new shop', sameCookie.status === 200 && sameCookie.body.shop.name === 'Yangu Supplies');
+  const after = await call('GET', '/api/admin/overview');
+  ok('the console knows which shop the admin owns',
+    after.status === 200 && after.body.admin.shopId === self.body.shop.id,
+    `shopId ${after.body && after.body.admin && after.body.admin.shopId}`);
+}
+
 group('rate limiting');
 {
   jar = {};

@@ -161,39 +161,45 @@ under **Settings → Password**.
 
 ## Signing in lands you in the "Platform console", not your shop
 
-The address you signed in with is a **platform admin** — a super admin. That
-is a role, and this system gives it its own page at `/admin/` (it shows every
-shop's name and whether it is active, so a person running the platform can
-pause shops that stopped paying; it cannot read any shop's data).
+The address you signed in with is a **platform admin** — a super admin — that
+owns no shop yet. The console at `/admin/` is that role's own page, and the
+sign-in sends you there because the address is not attached to any shop.
 
-A super admin is required by the database to belong to no shop, so the address
-can never open the shop. This happens when the shop's own owner address was
-made a platform admin — the fix is to re-attach it, in Neon's **SQL Editor**:
+Two ways to fix it, both from Neon's **SQL Editor**:
+
+**1 · Attach the admin to the shop it should run.** One address can be both
+roles. If your database was set up before this was possible, paste
+`db/005_super_admin_can_own.sql` from the repository once (open it, copy the
+whole file, paste into the SQL Editor, click Run — "APPLIED."); then:
 
 ```sql
 -- 1. look, do not change anything yet
 select email, role, shop_id from logins;
 select id, name from shops;
 
--- 2. re-attach the address to its shop, using the shop's id from step 1
+-- 2. attach the address to its shop, using the shop's id from step 1
 update logins
-   set role = 'owner', shop_id = '<the shop id>'
- where email = '<your shop address>';
+   set shop_id = '<the shop id>'
+ where email = '<your address>';
 ```
 
-Then sign out, and sign back in at `/login/` — you should land on your shop.
+Then sign out, and sign back in at `/login/` — you land on the shop, and the
+console stays one click away at `/admin/` (it is also linked at the foot of
+the shop's menu). After the 005 paste, `create_super_admin()` also keeps an
+address's shop when you promote it, so this situation cannot come back.
 
-If you still want the console for yourself, use a **second address** for it.
-Gmail plus-addressing works and keeps one inbox: `you+admin@gmail.com` receives
-mail in the same Gmail as `you@gmail.com`, and `/admin/` can be signed into with
-the plus address:
+**2 · Or just make it both from the start.** Open `/admin/`, click **Add a
+shop**, tick **This is my own shop**, give the shop a name and its monthly
+plan, and click **Create the shop**. One sign-in now opens both places — no
+SQL needed. (Older databases need the 005 paste from step 1 once, first.)
+
+If you would rather not mix the roles at all, give the console a **second
+address** of its own — any free address works — and keep your shop address for
+the shop:
 
 ```sql
-select create_super_admin('you+admin@gmail.com', 'Platform admin');
+select create_super_admin('second-address@example.com', 'Platform admin');
 ```
-
-**Never run `create_super_admin()` with the shop's own address again** — it will
-detach it again every time.
 
 ## Neon Auth, specifically
 

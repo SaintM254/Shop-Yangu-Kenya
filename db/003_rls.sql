@@ -545,6 +545,13 @@ create policy sessions_shop_isolation on sessions
   for all to syk_app
   using (shop_id = current_shop()) with check (shop_id = current_shop());
 
+-- The platform admin, when acting inside a transaction that set
+-- syk.super_admin = 'on', may read, re-point and revoke sessions of any shop.
+-- This is what "End session" on the console, and pausing a shop, actually do.
+create policy sessions_admin_all on sessions
+  for all to syk_app
+  using (is_super_admin()) with check (is_super_admin());
+
 -- M-Pesa requests are created by a definer function and finished by the
 -- callback, which has no shop in scope until it has resolved the secret.
 -- Reads are scoped; the two writes are opened narrowly.
@@ -573,4 +580,4 @@ revoke truncate on all tables in schema public from syk_app;
 comment on role syk_app is
   'The API role: sells, records, reads. Cannot delete money, edit history, or read M-Pesa secrets.';
 comment on table logins is
-  'One login per shop, role owner. Plus platform-level super_admin rows with shop_id null. No staff/cashier roles.';
+  'One login per shop, role owner. Plus platform-level super_admin rows, which may also own a shop. No staff/cashier roles.';

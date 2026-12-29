@@ -124,8 +124,13 @@ export function requireSession(req) {
 
 export function requireOwner(req) {
   const s = requireSession(req);
-  if (s.role !== 'owner') throw forbidden('This screen is for the shop.');
-  return s;
+  if (s.role === 'owner') return s;
+  /* One address may be both the platform admin and the owner of their own
+     shop — the platform runs a shop too. The database may or may not carry
+     syk.shop_id: with it, the shop RLS confines them to their own shop;
+     without it (an admin session, no shop attached) the shop routes refuse. */
+  if (s.role === 'super_admin' && s.shop_id) return s;
+  throw forbidden('This screen is for the shop.');
 }
 
 export function requireSuperAdmin(req) {

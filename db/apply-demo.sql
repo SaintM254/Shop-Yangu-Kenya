@@ -37,7 +37,7 @@ begin;
 
 do $mig$
 begin
-  if exists (select 1 from app_schema where file = 'apply-demo.sql' and checksum = '7afbc9661fc3f26d') then
+  if exists (select 1 from app_schema where file = 'apply-demo.sql' and checksum = '459f9fe7a37e8a72') then
     raise notice 'Already applied — nothing to do.';
     return;
   end if;
@@ -322,8 +322,13 @@ declare
 begin
   insert into logins (shop_id, email, name, role, email_verified_at)
   values (null, p_email, p_name, 'super_admin', now())
+  /* Promoting an address keeps its shop. The platform runs a shop of its own,
+     and one address may hold both roles: sign in at /login/ and you land on
+     the till; the console is at /admin/. Detaching an owner from their shop
+     was the old behaviour; it stranded the shop behind an address that could
+     never open it. */
   on conflict (email) do update
-    set role = 'super_admin', shop_id = null, email_verified_at = coalesce(logins.email_verified_at, now())
+    set role = 'super_admin', email_verified_at = coalesce(logins.email_verified_at, now())
   returning id into v_id;
 
   return v_id;
@@ -342,7 +347,7 @@ perform create_super_admin('admin@shopyangu.co.ke', 'Platform admin');
 -- ---------------------------------------------------------------------------
 
   delete from app_schema where file = 'apply-demo.sql';
-  insert into app_schema (file, checksum, applied_at) values ('apply-demo.sql', '7afbc9661fc3f26d', now());
+  insert into app_schema (file, checksum, applied_at) values ('apply-demo.sql', '459f9fe7a37e8a72', now());
   raise notice 'APPLIED.';
 end
 $mig$;
