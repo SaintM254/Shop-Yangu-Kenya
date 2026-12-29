@@ -45,8 +45,10 @@ itself routes in the browser (`history.pushState`), and if the folder is opened 
 from disk it falls back to `#/till` style addresses so nothing 404s.
 
 **Previously live at:** https://saintm254.github.io/Shop-Yangu-Kenya/ — the
-GitHub Pages deploy still runs and still works; Vercel is the deployment to use,
-and [docs/03-vercel.md](docs/03-vercel.md) is how to set it up.
+GitHub Pages copy is static files only. It has no API, so **signing in cannot
+work there at all** ("This copy of the site is not connected to the shop
+server"). Vercel is the deployment to use — [docs/03-vercel.md](docs/03-vercel.md)
+is how to set it up — and the Pages copy should be retired.
 
 ---
 
@@ -103,6 +105,7 @@ every failure in the setup. The four that account for most of them:
 | Every page is `404: NOT_FOUND` from Vercel | Wrong output directory | Set it to `dist` and redeploy |
 | `/api/health` shows an error page | `TOKEN_PEPPER` missing or empty | Add it, ticked for Production, then **Redeploy** |
 | `/api/health` says `"configured":false` | it names the missing setting | Add what it names, then **Redeploy** |
+| "This copy of the site is not connected to the shop server" | you are on the static GitHub Pages copy, which has no API | open the Vercel address; `https://<vercel-address>/api/health` answers with JSON when the server half is fine |
 | `/api/health` says `"ok":false` | `DATABASE_URL` wrong, or tables not built | Re-paste the pooled string; run `apply-all.sql` in Neon |
 | A setting changed but nothing happened | Settings are read at build time | **Deployments → ⋯ → Redeploy** |
 

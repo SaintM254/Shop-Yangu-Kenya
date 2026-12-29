@@ -130,6 +130,46 @@ differ.
 > **Why not Gmail for real use:** it treats automated mail as suspicious and often
 > files it under spam. Codes in spam means people cannot sign in.
 
+### No budget for an email provider at all?
+
+You do not need to pay anybody. **Gmail is already on the internet and it is
+free.** Enabling it takes about ten minutes, and it is the cheapest working
+route there is:
+
+1. **Turn on 2-Step Verification** on the Gmail account the shop will send from
+   — <https://myaccount.google.com/security> → **2-Step Verification**.
+2. Still under **Security**, open **App passwords**. Name it `shop-yangu`, press
+   **Create**, and copy the 16-character password it shows. **It is not shown
+   again.**
+3. Put these into **Vercel → Settings → Environment Variables** (tick
+   Production on each), then **Redeploy**:
+
+   | Key | Value |
+   |---|---|
+   | `EMAIL_DRIVER` | `smtp` |
+   | `SMTP_HOST` | `smtp.gmail.com` |
+   | `SMTP_PORT` | `587` |
+   | `SMTP_SECURE` | `false` |
+   | `SMTP_USER` | your Gmail address |
+   | `SMTP_PASS` | the 16-character app password |
+   | `MAIL_FROM` | `Shop Yangu Kenya <your Gmail address>` |
+
+4. **Open `/auth/doctor/`** on the live site, type the address you sign in with,
+   and press **Check**. The `mail` line should say `driver: smtp, ok: true`. If
+   it names `Invalid login`, the app password was typed wrong — do step 2 again.
+
+Honest notes: Gmail allows roughly 500 messages a day, which is far more than a
+shop needs; occasionally a code lands in spam rather than the inbox; and the
+shop's own address is what the receipts' links say. If a year later the shop
+wants mail that arrives like a bank's, moving to Resend is the same seven
+settings with different values — nothing else changes.
+
+**And while you are there:** if `NEON_AUTH_BASE_URL` is set, consider removing
+it. With it set, the sign-up code comes from Neon — whose shared sender only
+reaches the address on your Neon account — and this page shows the Neon failure
+instead of the shop's own. With it absent, the shop sends every code itself
+through Gmail, which is the one path that cannot land in the shared-sender gap.
+
 **Getting the values from Resend**
 
 1. <https://resend.com> → **Sign up**. Free, no card.
