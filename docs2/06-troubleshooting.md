@@ -40,6 +40,31 @@ Each has `"ok": true` or `"ok": false` with an `error` beside it. **The first
 
 ## The site itself
 
+### "This copy of the site is not connected to the shop server"
+
+The login page cannot find the API. It is not an email problem, not a password
+problem, and not Neon.
+
+Two copies of this site exist:
+
+| Copy | Address | Can it send email / sign you in? |
+|---|---|---|
+| **Vercel** | `shop-yangu-kenya.vercel.app` (or your domain) | yes — the same deployment runs the API |
+| **GitHub Pages** | `saintm254.github.io/Shop-Yangu-Kenya/` | **never** — it is static files only. There is no API there, so every sign-in fails with this message |
+
+1. Open the **Vercel** address instead. If `https://<vercel-address>/api/health`
+   returns a small block of JSON, the server half is fine and you were simply on
+   the Pages copy.
+2. If `/api/health` does not answer, the function did not deploy: check
+   **Deployments → newest → ⋯** for a failed build, and that `TOKEN_PEPPER` and
+   `DATABASE_URL` are ticked for Production. Then **Redeploy**.
+3. Retire the Pages copy once you are sure — Settings → Pages → Source →
+   **None** — or it will keep answering with a site that cannot work.
+
+Codes can never arrive from the Pages copy, no matter what SMTP or Neon
+settings you change. That is the beginning of the story for anyone whose emails
+"never worked": they were never sent.
+
 ### Every page says "404: NOT_FOUND", including the homepage
 
 That 404 comes from Vercel, not from the shop: Vercel looked for a file and did
