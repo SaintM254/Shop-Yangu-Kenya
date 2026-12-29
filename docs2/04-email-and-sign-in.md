@@ -132,17 +132,38 @@ differ.
 
 ### No budget for an email provider at all?
 
-You do not need to pay anybody. **Gmail is already on the internet and it is
-free.** Enabling it takes about ten minutes, and it is the cheapest working
-route there is:
+You do not need to pay anybody. **Your own Gmail account is the mail server.**
+Two halves: first the Gmail side, then the Vercel side. No terminal anywhere,
+and the app password never leaves your own two screens.
 
-1. **Turn on 2-Step Verification** on the Gmail account the shop will send from
-   — <https://myaccount.google.com/security> → **2-Step Verification**.
-2. Still under **Security**, open **App passwords**. Name it `shop-yangu`, press
-   **Create**, and copy the 16-character password it shows. **It is not shown
-   again.**
-3. Put these into **Vercel → Settings → Environment Variables** (tick
-   Production on each), then **Redeploy**:
+> **Never paste the app password into a chat, an email or a screenshot.** It goes
+> from Google straight into Vercel, nowhere else.
+
+**Part A — Gmail, about five minutes**
+
+1. Open <https://myaccount.google.com>, signed in as the address the shop will
+   send from. On a phone: avatar → **Manage your Google Account** → **Security**.
+2. Click **Security** on the left if you are on a computer.
+3. Under **How you sign in to Google**, find **2-Step Verification**. If it does
+   not already say *On*, turn it on — it will ask for a phone number. It is free.
+4. Go **directly** to <https://myaccount.google.com/apppasswords>. The App
+   passwords option is hidden until 2-Step Verification is on, which is why the
+   link is given instead of menu clicks. If the page says it is managed by your
+   administrator, this address is a managed work account — use Brevo instead
+   (300/day, free, no card).
+5. In the name box type `shop-yangu` and press **Create**.
+6. Google shows a **16-letter password once**. Copy it now and delete the
+   spaces in the middle. It will not be shown again.
+
+**Part B — Vercel, about five minutes**
+
+1. Open <https://vercel.com> and sign in.
+2. Click the project **shop-yangu-kenya**.
+3. Click the **Settings** tab (rightmost).
+4. Left sidebar, under **Project Settings**: click **Environment Variables**.
+5. For each row, press the button that adds a new variable (**Add New**), type
+   **Key** and **Value**, untick **Development**, keep **Production** and
+   **Preview** ticked, press **Save**:
 
    | Key | Value |
    |---|---|
@@ -150,13 +171,27 @@ route there is:
    | `SMTP_HOST` | `smtp.gmail.com` |
    | `SMTP_PORT` | `587` |
    | `SMTP_SECURE` | `false` |
-   | `SMTP_USER` | your Gmail address |
-   | `SMTP_PASS` | the 16-character app password |
+   | `SMTP_USER` | your full Gmail address |
+   | `SMTP_PASS` | the 16 letters, **spaces deleted** |
    | `MAIL_FROM` | `Shop Yangu Kenya <your Gmail address>` |
 
-4. **Open `/auth/doctor/`** on the live site, type the address you sign in with,
-   and press **Check**. The `mail` line should say `driver: smtp, ok: true`. If
-   it names `Invalid login`, the app password was typed wrong — do step 2 again.
+   Delete any `NEON_AUTH_*` rows while you are there — Neon Auth is gone by
+   design and its shared sender was never going to deliver cross-address.
+6. **Settings → … → the Deployments tab.** Find the newest deployment, click the
+   **⋯** at its right edge, choose **Redeploy**, confirm. Variables only apply
+   to deployments created after they exist; skipping this is why "nothing
+   changed after I set it" happens.
+7. Wait for **Ready**.
+
+**Part C — prove it without a terminal**
+
+1. Open `https://<your-vercel-address>/auth/doctor/`, type the same address, press
+   **Check**.
+2. One finding will say Neon Auth is not configured — expected and correct.
+3. The one that matters: `driver: smtp, ok: true, host: smtp.gmail.com`.
+4. If it says `Invalid login` or `535`: 2-Step Verification is not really on, or
+   the spaces survived. Redo Part A, delete the spaces, and press **Redeploy**
+   again. Settings never apply retroactively.
 
 Honest notes: Gmail allows roughly 500 messages a day, which is far more than a
 shop needs; occasionally a code lands in spam rather than the inbox; and the
@@ -164,11 +199,13 @@ shop's own address is what the receipts' links say. If a year later the shop
 wants mail that arrives like a bank's, moving to Resend is the same seven
 settings with different values — nothing else changes.
 
-**And while you are there:** if `NEON_AUTH_BASE_URL` is set, consider removing
-it. With it set, the sign-up code comes from Neon — whose shared sender only
-reaches the address on your Neon account — and this page shows the Neon failure
-instead of the shop's own. With it absent, the shop sends every code itself
-through Gmail, which is the one path that cannot land in the shared-sender gap.
+**Why Neon Auth is not in this route.** Its shared sender only delivers to the
+address on your Neon account — every other address is silently dropped, on every
+plan, whatever the console toggles say. With `NEON_AUTH_BASE_URL` absent, the
+shop sends every code itself through Gmail, which is the one path with no
+shared-sender gap. If a future shop wants Neon's hosted sessions back, adding the
+Neon variables again is the only change — nothing in this route depends on them
+being absent.
 
 **Getting the values from Resend**
 
