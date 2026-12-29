@@ -24,6 +24,31 @@ database, not by a button.
 Pick the email address that will run the platform. Use a real one you control —
 ideally **not** the address of any shop owner, so the two roles stay separate.
 
+> **If you put your shop's own owner address here, you will be locked out of
+> your shop.** `create_super_admin()` sets that login's role to `super_admin` and
+> its `shop_id` to *no shop at all* — the database requires a super admin to
+> belong to no shop. The address then signs in to `/admin/` and can never open
+> the shop, and the shop is left with no owner login. Your inventory is not
+> deleted; it is simply unreachable until the address is re-attached.
+>
+> Two safe ways to choose:
+>
+> 1. **A second address entirely** — e.g. a free Gmail for the platform.
+> 2. **Gmail plus-addressing** — `you+admin@gmail.com` is a different address
+>    to Gmail and to this system, and its mail still lands in the same inbox.
+>    This is the simplest way to keep one inbox and two roles.
+>
+> If your shop's own address has already been promoted, re-attach it first:
+>
+> ```sql
+> select id, name from shops;
+> update logins set role = 'owner', shop_id = '<the shop id>'
+>  where email = 'you@gmail.com';
+> ```
+
+Use a platform address, then sign in to the shop at `/login/` with the shop's
+address and to the console at `/admin/` with the platform address.
+
 ---
 
 ## Step 2 · Run one line of SQL

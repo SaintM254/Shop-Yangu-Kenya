@@ -159,6 +159,42 @@ under **Settings → Password**.
 
 ---
 
+## Signing in lands you in the "Platform console", not your shop
+
+The address you signed in with is a **platform admin** — a super admin. That
+is a role, and this system gives it its own page at `/admin/` (it shows every
+shop's name and whether it is active, so a person running the platform can
+pause shops that stopped paying; it cannot read any shop's data).
+
+A super admin is required by the database to belong to no shop, so the address
+can never open the shop. This happens when the shop's own owner address was
+made a platform admin — the fix is to re-attach it, in Neon's **SQL Editor**:
+
+```sql
+-- 1. look, do not change anything yet
+select email, role, shop_id from logins;
+select id, name from shops;
+
+-- 2. re-attach the address to its shop, using the shop's id from step 1
+update logins
+   set role = 'owner', shop_id = '<the shop id>'
+ where email = '<your shop address>';
+```
+
+Then sign out, and sign back in at `/login/` — you should land on your shop.
+
+If you still want the console for yourself, use a **second address** for it.
+Gmail plus-addressing works and keeps one inbox: `you+admin@gmail.com` receives
+mail in the same Gmail as `you@gmail.com`, and `/admin/` can be signed into with
+the plus address:
+
+```sql
+select create_super_admin('you+admin@gmail.com', 'Platform admin');
+```
+
+**Never run `create_super_admin()` with the shop's own address again** — it will
+detach it again every time.
+
 ## Neon Auth, specifically
 
 Four things account for almost every Neon Auth failure. Read them in order.
