@@ -4,21 +4,22 @@
 # external assets). This job checks the thing that only exists once published:
 # the pages a real browser gets back over HTTPS at 360 / 768 / 1280 px.
 #
-# The site now lives on Vercel, which deploys itself from the same push to
-# main. GitHub cannot be told "run after Vercel finishes", so this is no longer
-# automatic: start it by hand from the Actions tab — the "Site address" box is
-# optional and defaults to the live Vercel site.
+# The site lives on Vercel, and Vercel cannot tell GitHub when its deployment
+# finishes. So this check starts on the same push to main and waits for the
+# site to answer; if it ever passes against the previous deployment, re-run
+# it from the Actions tab once the Vercel deploy has landed. The "Site
+# address" box is optional and defaults to the live Vercel site.
 #
 # It runs on the GitHub-hosted runner, which ships Chromium and Node, so it
 # installs one package and drives the system browser — no browser download.
 #
-# The GitHub Pages copy is retired and no longer published (pages.yml is gone).
+# The GitHub Pages copy is retired and no longer published (pages.yml is gone;
+# .github/workflows/build.yml keeps the build itself on PRs and pushes).
 name: Check the live site
 
 on:
-  workflow_run:
-    workflows: ['Build and deploy site']
-    types: [completed]
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       site_url:
@@ -28,17 +29,10 @@ on:
 
 permissions:
   contents: read
-  pages: read
 
 jobs:
   smoke:
     name: Browser smoke test
-    # Only after a real publish (push to main) — a pull request builds but does
-    # not deploy, so there would be nothing new to check.
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
