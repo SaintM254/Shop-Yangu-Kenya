@@ -153,7 +153,7 @@ for (const page of PAGES) {
        is that the page *says* so: the app falls back to the copy saved on the
        device, and the login page explains that the server is not answering.
        When API_URL was set at build time and the API is live, the full
-       sign-in is exercised by the API suite instead (api/test/run.js). */
+       door is exercised by the API suite instead (api/test/run.js). */
     if (page.needsSignIn) {
       await tab.goto(`${BASE}/login/`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
       await tab.waitForTimeout(400);
@@ -168,9 +168,13 @@ for (const page of PAGES) {
       });
 
       if (reachable) {
-        /* Real API: the door must send a code, not let anyone in. */
-        await tab.fill('#email', 'owner@shopyangu.co.ke');
-        await tab.click('#loginBtn');
+        /* Real API. The door signs in with a password; the spare key is a code
+           by email. CI never types a password — a wrong guess is counted
+           against a real account — so it asks for the code instead. The API
+           answers the same for every address; example.invalid never receives
+           mail and never existed. */
+        await tab.fill('#email', 'ci-check@example.invalid');
+        await tab.click('#useCodeBtn');
         await tab.waitForTimeout(1200);
         const asked = await tab.locator('#verifyForm').isVisible().catch(() => false);
         if (!asked) fail('login: the code step did not appear against a live API');
@@ -380,22 +384,20 @@ for (const page of PAGES) {
       note(`ok import template (${tpl.suggestedFilename()})`);
     }
 
-    /* Login page: one email field, no password, two tabs, and the door asks
-       for a code rather than letting anyone in. */
+    /* Login page: one email field and a password, the code one click away,
+       two tabs, and no demo credentials anywhere. */
     if (page.name === 'login') {
       const body = await tab.evaluate(() => document.body.innerText);
       /* The demo address is in the field's placeholder, so a shop can see the
          shape of an address without the page looking like a demo. */
       const placeholder = await tab.locator('#email').getAttribute('placeholder');
       if (!placeholder || !placeholder.includes('@')) fail(`login: the email field hints nothing (${placeholder})`);
-      /* "No password to remember" is the sentence we want. What must be gone
-         is a field to type one into, or a demo password on the page. */
       if (/Owner@2026/.test(body)) fail('login: the old demo password is still on the page');
-      if (await tab.locator('#password, input[type="password"]').count()) {
-        fail('login: there is still a password field');
-      }
-
-      if (await tab.locator('#password').count()) fail('login: there is still a password field');
+      /* The password is the everyday door now; the emailed code is the spare
+         key kept one click away. Both must be present — and no demo secret
+         anywhere on the page. */
+      if (!(await tab.locator('#password').count())) fail('login: the password field is missing');
+      if (!(await tab.locator('#useCodeBtn').count())) fail('login: the code sign-in is missing');
 
       /* Two tabs, one card, nothing else: no marketing column. */
       if (await tab.locator('.authtab').count() !== 2) fail('login: expected exactly two tabs');
@@ -412,10 +414,11 @@ for (const page of PAGES) {
       /* The app's own icon is on the page that installs the app. */
       if (!(await tab.locator('.authicon svg').count())) fail('login: the app icon is missing');
 
-      /* Submit the real form. What happens next depends on whether the API is
-         reachable, and both outcomes are checked. */
-      await tab.fill('#email', 'owner@shopyangu.co.ke');
-      await tab.click('#loginBtn');
+      /* Submit the real form — the code path, which is safe to run from CI:
+         example.invalid never receives mail, and the API sends nothing for
+         an address it does not know. */
+      await tab.fill('#email', 'ci-check@example.invalid');
+      await tab.click('#useCodeBtn');
       await tab.waitForTimeout(1500);
 
       if (expectedApiRefusal.length) {
@@ -428,7 +431,7 @@ for (const page of PAGES) {
         note('ok login asks for a code');
         /* It must say which address was used, so a typo is visible. */
         const sentTo = await tab.locator('#sentTo').innerText().catch(() => '');
-        if (!/owner@shopyangu\.co\.ke/.test(sentTo)) fail('login: the code screen does not name the address');
+        if (!/ci-check@example\.invalid/.test(sentTo)) fail('login: the code screen does not name the address');
       } else if (errorShown) {
         /* The message has to be one a shopkeeper can act on, not "405". */
         const why = await tab.locator('#loginError').innerText().catch(() => '');
