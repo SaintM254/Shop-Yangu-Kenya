@@ -44,7 +44,10 @@ jobs:
       # (Settings → Secrets and variables → Actions → Variables). Set it to your
       # Vercel address, e.g. https://shop-yangu-kenya.vercel.app, and the check
       # follows the site. Left unset, it checks the old GitHub Pages address.
-      SITE_URL: ${{ github.event.inputs.site_url || vars.SITE_URL || 'https://saintm254.github.io/Shop-Yangu-Kenya' }}
+      # The site lives on Vercel. The old default (GitHub Pages) is a static
+      # mirror with no API behind it, so the sign-in checks could never pass
+      # there. The repository variable SITE_URL still overrides this.
+      SITE_URL: ${{ github.event.inputs.site_url || vars.SITE_URL || 'https://shop-yangu-kenya.vercel.app' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
