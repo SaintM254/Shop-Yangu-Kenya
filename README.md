@@ -83,17 +83,19 @@ On every push to `main` Vercel builds and publishes. **One function**,
 [docs/10-for-developers.md](docs/10-for-developers.md) for why it is one file
 and not a file per route.
 
-### The GitHub Pages deploy still runs
+### The GitHub Pages deploy is retired
 
-`.github/workflows/pages.yml` keeps publishing to
-<https://saintm254.github.io/Shop-Yangu-Kenya/> as a fallback. It needs nothing
-installed — `build.js` has only the standard library. Once the Vercel site is
-confirmed, delete that workflow or set **Settings → Pages → Source** to *None*.
+The Pages copy was static files only — no API, so signing in never worked
+there — and it is retired: the workflow is gone, and pushes to `main` publish
+to Vercel only. The Pages site itself stops updating with this change; to
+remove the leftover artifact entirely, set **Settings → Pages → Source** to
+*None* in the repository.
 
-`.github/workflows/site-check.yml` loads the live site in headless Chromium (67
-assertions: no horizontal scroll at 360/768/1280 px, no JS errors, fonts
-present, links resolve). It cannot be triggered by Vercel finishing, so it is
-manual — or set the repository variable `SITE_URL` and it follows the site.
+`.github/workflows/site-check.yml` loads the live Vercel site in headless
+Chromium (no horizontal scroll at 360/768/1280 px, no JS errors, fonts present,
+links resolve). It cannot be triggered by Vercel finishing, so it is manual —
+start it from **Actions → Check the live site → Run workflow**, and use the
+"Site address" box only if you ever check a different address.
 
 ### If something goes wrong
 
@@ -185,7 +187,7 @@ Run it yourself against any URL:
 ```bash
 cd .github/site-preview
 npm install --no-save playwright-core@1
-SITE_URL=https://saintm254.github.io/Shop-Yangu-Kenya CHROME_PATH=/usr/bin/google-chrome node smoke.mjs
+SITE_URL=https://shop-yangu-kenya.vercel.app CHROME_PATH=/usr/bin/google-chrome node smoke.mjs
 ```
 
 ---
