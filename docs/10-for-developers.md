@@ -201,19 +201,18 @@ More moving parts, one more thing to break. Prefer the single-origin setup.
 
 ## GitHub Actions
 
-`.github/workflows/pages.yml` still publishes to GitHub Pages on every push to
-`main`, as a fallback. It needs nothing installed — `build.js` has no
-dependencies.
+GitHub Pages is retired: `pages.yml` used to publish the static mirror on every
+push to `main`, and it is gone. Pushes to `main` publish to Vercel only. To
+remove the leftover Pages artifact, in **Settings** → **Pages** set the source
+to **None** (a browser step — no deploy depends on it either way).
 
-`.github/workflows/site-check.yml` loads the live site in headless Chromium (67
-browser assertions: no horizontal scroll at 360/768/1280 px, no JS errors,
-fonts present, links resolve). It cannot be triggered by Vercel finishing, so it
-is manual, or you can set a repository variable `SITE_URL` and it follows the
-site.
-
-**To stop publishing to Pages**, once Vercel is confirmed live: delete
-`.github/workflows/pages.yml`, or in **Settings** → **Pages** set the source to
-**None**. The Vercel deploy does not depend on it either way.
+`.github/workflows/site-check.yml` loads the live Vercel site in headless
+Chromium (no horizontal scroll at 360/768/1280 px, no JS errors, fonts present,
+links resolve). It cannot be triggered by Vercel finishing, so it is manual —
+**Actions → Check the live site → Run workflow**; the "Site address" box
+overrides the committed default. The `SITE_URL` repository variable is not
+read: a stale variable pointing at the retired Pages path made the check fail
+with 404s while the site was fine.
 
 ## Layout
 

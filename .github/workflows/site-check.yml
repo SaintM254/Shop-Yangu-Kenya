@@ -6,11 +6,13 @@
 #
 # The site now lives on Vercel, which deploys itself from the same push to
 # main. GitHub cannot be told "run after Vercel finishes", so this is no longer
-# automatic: start it by hand from the Actions tab, or paste your address into
-# the "Site address" box.
+# automatic: start it by hand from the Actions tab — the "Site address" box is
+# optional and defaults to the live Vercel site.
 #
 # It runs on the GitHub-hosted runner, which ships Chromium and Node, so it
 # installs one package and drives the system browser — no browser download.
+#
+# The GitHub Pages copy is retired and no longer published (pages.yml is gone).
 name: Check the live site
 
 on:
@@ -20,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       site_url:
-        description: 'Site address to check (leave blank for the GitHub Pages address)'
+        description: 'Site address to check (leave blank for the live Vercel site)'
         required: false
         default: ''
 
@@ -40,14 +42,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # One place to change the address: the SITE_URL repository variable
-      # (Settings → Secrets and variables → Actions → Variables). Set it to your
-      # Vercel address, e.g. https://shop-yangu-kenya.vercel.app, and the check
-      # follows the site. Left unset, it checks the old GitHub Pages address.
-      # The site lives on Vercel. The old default (GitHub Pages) is a static
-      # mirror with no API behind it, so the sign-in checks could never pass
-      # there. The repository variable SITE_URL still overrides this.
-      SITE_URL: ${{ github.event.inputs.site_url || vars.SITE_URL || 'https://shop-yangu-kenya.vercel.app' }}
+      # The site lives on Vercel. The address is committed right here; a
+      # one-off override is the "Run workflow" box above (the `site_url`
+      # input). The SITE_URL repository variable is deliberately NOT read:
+      # a stale variable pointing at the retired GitHub Pages path
+      # (…vercel.app/Shop-Yangu-Kenya) made every page check 404 while the
+      # site itself was fine. If you ever need a different address, use
+      # "Run workflow" → "Site address", or edit this line.
+      SITE_URL: ${{ github.event.inputs.site_url || 'https://shop-yangu-kenya.vercel.app' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
