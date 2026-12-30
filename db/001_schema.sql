@@ -78,9 +78,9 @@ $$;
 -- ---------------------------------------------------------------------------
 -- 2. The shop, and the one login that belongs to it
 --
---    One login per shop, as the product decided: no staff accounts, no roles
---    to switch between. The only other role is the platform's own super
---    admin, which is not a shop and is not created by the sign-up flow.
+--    One login per shop, as the product decided: no staff accounts. The one
+--    other role is the platform's super admin — not created by the sign-up
+--    flow, but allowed to own a shop of its own, so one address can run both.
 -- ---------------------------------------------------------------------------
 
 create table if not exists shops (
@@ -118,7 +118,8 @@ create table if not exists shop_settings (
 
 create table if not exists logins (
   id                 uuid primary key default gen_random_uuid(),
-  -- A super admin belongs to no shop. A shop owner must have one.
+  -- A shop owner must have a shop. A platform admin may own one too: the
+  -- platform runs a shop of its own, signed in with the same address.
   shop_id            uuid references shops (id) on delete cascade,
   email              citext      not null unique,
   name               text        not null,
@@ -140,8 +141,11 @@ create table if not exists logins (
   password_set_at    timestamptz,
   created_at         timestamptz not null default now(),
   updated_at         timestamptz not null default now(),
-  constraint super_admin_has_no_shop
-    check ((role = 'super_admin' and shop_id is null) or (role = 'owner' and shop_id is not null))
+  -- One address may be both the platform admin AND the owner of their own
+  -- shop (they run the shop daily and occasionally open the console). The
+  -- only hard rule left: every shop must have an owner login attached.
+  constraint owner_has_shop
+    check (role <> 'owner' or shop_id is not null)
 );
 
 create index if not exists logins_shop_idx on logins (shop_id);

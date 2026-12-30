@@ -2222,3 +2222,12 @@ th.n {
 .rcptmark{display:flex;justify-content:center;margin:9px 0 6px}
 .rcptmark svg{width:38px;height:43px;fill:var(--syk-dark);stroke:none;color:var(--syk-dark)}
 @media print{ .rcptmark svg{width:11mm;height:12.5mm} }
+
+/* The platform console link, shown only to the login that runs the platform.
+   Separated from the screens list by a rule, so it reads as "leaving the shop
+   side", not as another screen. */
+.railconsole{border-top:1px solid rgba(255,255,255,.14);margin:6px 0 4px;padding:8px 2px 0}
+.railconsole[hidden],#drawerConsole[hidden]{display:none}
+.navlink--console{color:#FFD9A0}
+.navlink--console:hover{color:#FFE9C6}
+#drawerConsole a{margin-top:6px}

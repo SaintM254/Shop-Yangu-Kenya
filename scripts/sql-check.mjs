@@ -121,6 +121,63 @@ if (again && unchanged) {
   fail++;
 }
 
+/* ----------------------------- the migration for older databases
+
+   Databases built before one-address-two-roles still carry
+   super_admin_has_no_shop. db/005 drops it. The paste must be safe to repeat. */
+const mig1 = await run('005_super_admin_can_own.sql', '005, as an old database would get it');
+await run('005_super_admin_can_own.sql', '005, pasted a second time');
+const cons = (await pg.query(
+  `select conname from pg_constraint
+    where conrelid = 'logins'::regclass
+      and conname in ('owner_has_shop', 'super_admin_has_no_shop')`
+)).rows.map((r) => r.conname);
+const migrated = mig1 && cons.includes('owner_has_shop') && !cons.includes('super_admin_has_no_shop');
+console.log(
+  migrated
+    ? '  \x1b[32m✓\x1b[0m the old super_admin_has_no_shop rule is gone — an admin may own a shop\n'
+    : '  \x1b[31m✗ constraint migration did not take effect\x1b[0m\n'
+);
+migrated ? pass++ : fail++;
+
+const pol = (await pg.query(
+  `select policyname from pg_policies
+    where schemaname = 'public' and tablename = 'sessions' and policyname = 'sessions_admin_all'`
+)).rows;
+const policyOk = pol.length === 1;
+console.log(
+  policyOk
+    ? '  \x1b[32m✓\x1b[0m the admin can revoke any session (sessions_admin_all policy exists)\n'
+    : '  \x1b[31m✗ the sessions_admin_all policy is missing\x1b[0m\n'
+);
+policyOk ? pass++ : fail++;
+
+/* create_super_admin() used to detach an owner from their shop on promotion.
+   The fixed function keeps the shop — one address, both roles. */
+const scratch = await one(`
+  with s as (insert into shops (name) values ('Scratch Shop') returning id)
+  , l as (insert into logins (shop_id, email, name, role)
+          select id, 'scratch-owner@example.com', 'Scratch Owner', 'owner' from s
+          returning shop_id)
+  select (select id from s) as shop_id, (select shop_id from l) as owner_shop_id
+`);
+const promoted = await pg.query(
+  `select create_super_admin('scratch-owner@example.com', 'Scratch Owner') as id`
+);
+const kept = await one(
+  `select role, shop_id from logins where email = 'scratch-owner@example.com'`
+);
+const promoteKept =
+  scratch && promoted.rows[0] && kept &&
+  kept.role === 'super_admin' && String(kept.shop_id) === String(scratch.shop_id);
+console.log(
+  promoteKept
+    ? '  \x1b[32m✓\x1b[0m promoting an owner to admin keeps their shop (one address, both roles)\n'
+    : '  \x1b[31m✗ create_super_admin() detached the shop from its owner\x1b[0m\n'
+);
+promoteKept ? pass++ : fail++;
+await pg.query(`delete from shops where id = $1`, [scratch.shop_id]); /* cascades */
+
 /* --------------------------------- removing the demo, as the docs describe
 
    The docs give three lines for deleting the demo shop, and they only work in

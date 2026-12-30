@@ -1683,10 +1683,11 @@ function adminPage() {
   );
 
   const body = `<main id="main" class="admin">
+  <a class="skip" href="#adminWrap">Skip to content</a>
   <header class="adminhead">
     <div class="adminhead__in">
       <a class="adminhead__brand" href="../">
-        ${icon('logo', 'ic adminhead__mark')}
+        <svg class="ic adminhead__mark" aria-hidden="true" focusable="false"><use href="#i-logo"/></svg>
         <span>
           <b>Shop Yangu Kenya</b>
           <span class="adminhead__sub">Platform console</span>
@@ -1695,16 +1696,16 @@ function adminPage() {
       <div class="adminhead__right">
         <span class="adminhead__who" id="adminWho" hidden></span>
         <button type="button" class="btn btn--ghost btn--sm" id="adminRefresh" title="Refresh now">
-          ${icon('arrow-down-to-line', 'ic ic--sm')} Refresh
+          <svg class="ic ic--sm" aria-hidden="true" focusable="false"><use href="#i-arrow-down-to-line"/></svg> Refresh
         </button>
         <button type="button" class="btn btn--ghost btn--sm" id="adminSignOut" hidden data-signout>
-          ${icon('log-out', 'ic ic--sm')} Sign out
+          <svg class="ic ic--sm" aria-hidden="true" focusable="false"><use href="#i-log-out"/></svg> Sign out
         </button>
       </div>
     </div>
   </header>
 
-  <div class="adminwrap">
+  <div class="adminwrap" id="adminWrap">
     <!-- the door: an email and a code, the same as a shop's -->
     <section class="adminlogin" id="adminLogin" hidden>
       <div class="authcard">
@@ -1716,7 +1717,7 @@ function adminPage() {
           <div class="field-group">
             <label class="label" for="adminEmail">Admin email address</label>
             <div class="inputwrap">
-              ${icon('shield-check', 'ic ic--sm')}
+              <svg class="ic ic--sm" aria-hidden="true" focusable="false"><use href="#i-shield-check"/></svg>
               <input class="field" id="adminEmail" type="email" inputmode="email"
                      autocomplete="username" autocapitalize="none" spellcheck="false"
                      placeholder="you@shopyangu.co.ke" required />
@@ -1724,7 +1725,7 @@ function adminPage() {
           </div>
           <p class="autherror" id="adminEmailError" role="alert" hidden></p>
           <button class="btn btn--primary btn--lg btn--block" type="submit" id="adminEmailBtn">
-            Email me a code${icon('arrow', 'ic ic--sm')}
+            Email me a code<svg class="ic ic--sm" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg>
           </button>
         </form>
 
@@ -1733,14 +1734,14 @@ function adminPage() {
           <div class="field-group">
             <label class="label" for="adminCode">Six-digit code</label>
             <div class="inputwrap">
-              ${icon('lock', 'ic ic--sm')}
+              <svg class="ic ic--sm" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg>
               <input class="field field--code" id="adminCode" type="text" inputmode="numeric"
                      autocomplete="one-time-code" maxlength="6" placeholder="••••••" required />
             </div>
           </div>
           <p class="autherror" id="adminCodeError" role="alert" hidden></p>
           <button class="btn btn--primary btn--lg btn--block" type="submit" id="adminCodeBtn">
-            Open the console${icon('arrow', 'ic ic--sm')}
+            Open the console<svg class="ic ic--sm" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg>
           </button>
         </form>
       </div>
@@ -1748,9 +1749,31 @@ function adminPage() {
 
     <!-- the console -->
     <div id="adminApp" hidden>
+      <!-- One address may be both the platform admin and the owner of a shop.
+           When it is, the daily till is one click away — the whole point of
+           the one-account arrangement. -->
+      <div class="adminbanner" id="ownShopBanner" hidden>
+        <div>
+          <b id="ownShopName"></b>
+          <span>This account runs a shop too — the till lives on the other side.</span>
+        </div>
+        <a class="btn btn--primary btn--sm" href="../dashboard/">Open your shop<svg class="ic ic--sm" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></a>
+      </div>
+
+      <!-- What the platform knows about itself: no guessing whether mail and
+           database are alive from a money page. -->
+      <div class="adminhealth" id="adminHealth" role="status" aria-label="Platform health"></div>
+
       <section class="adminstats" id="adminStats" aria-label="Platform totals"></section>
 
-      <section class="adminpanel">
+      <div class="adminactions">
+        <button class="btn btn--primary" id="addShopBtn" type="button">
+          <svg class="ic ic--sm" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg> Add a client shop
+        </button>
+        <p class="hint">One button: makes the shop, makes the owner's login, emails them the code.</p>
+      </div>
+
+      <section class="adminpanel" aria-label="Signed in now">
         <div class="adminpanel__head">
           <h2 class="adminpanel__h">Signed in now</h2>
           <p class="adminpanel__sub" id="liveSub">Live sessions across every shop.</p>
@@ -1778,14 +1801,14 @@ function adminPage() {
         </div>
       </section>
 
-      <section class="adminpanel">
+      <section class="adminpanel" aria-label="Client shops">
         <div class="adminpanel__head">
-          <h2 class="adminpanel__h">Shops</h2>
+          <h2 class="adminpanel__h">Client shops</h2>
           <p class="adminpanel__sub" id="shopsSub"></p>
           <div class="adminpanel__tools">
             <div class="inputwrap inputwrap--find">
-              ${icon('search', 'ic ic--sm')}
-              <input class="field" id="shopFind" type="search" placeholder="Find a shop" />
+              <svg class="ic ic--sm" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>
+              <input class="field" id="shopFind" type="search" placeholder="Find a shop" aria-label="Find a shop" />
             </div>
           </div>
         </div>
@@ -1795,7 +1818,8 @@ function adminPage() {
               <tr>
                 <th scope="col">Shop</th>
                 <th scope="col">Owner</th>
-                <th scope="col">Live</th>
+                <th scope="col" class="num">Plan</th>
+                <th scope="col" class="num">Live</th>
                 <th scope="col" class="num">Today</th>
                 <th scope="col" class="num">All time</th>
                 <th scope="col" class="num">Credit out</th>
@@ -1811,11 +1835,65 @@ function adminPage() {
       <p class="adminfoot" id="adminFoot"></p>
     </div>
   </div>
+
+  <!-- add a client shop -->
+  <div class="adminmodal" id="addShopModal" hidden role="dialog" aria-modal="true" aria-labelledby="addShopTitle">
+    <div class="adminmodal__backdrop" data-close-modal="addShopModal"></div>
+    <div class="adminmodal__panel">
+      <div class="adminmodal__head">
+        <h2 id="addShopTitle">Add a shop</h2>
+        <button class="iconbtn" type="button" data-close-modal="addShopModal" aria-label="Close">
+          <svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <p class="sub">The shop, its till and its data are created on the spot. The owner gets a code by email; no password is shared by anyone.</p>
+      <form class="adminform" id="addShopForm" novalidate>
+        <label for="asShop">Shop name
+          <input class="field" id="asShop" autocomplete="off" placeholder="Wanjiku's Duka" required />
+        </label>
+        <label class="check" for="asSelf">
+          <input type="checkbox" id="asSelf" />
+          <span><b>This is my own shop</b><br />
+            <span class="adminsub">Attach my account to it — one sign-in opens the till <em>and</em> this console. No client email is sent.</span>
+          </span>
+        </label>
+        <div id="asClientFields">
+          <label for="asOwnerName">Owner's name
+            <input class="field" id="asOwnerName" autocomplete="name" placeholder="Wanjiku Kamau" />
+          </label>
+          <label for="asOwnerEmail">Owner's email
+            <input class="field" id="asOwnerEmail" type="email" inputmode="email" autocomplete="off" placeholder="owner@example.co.ke" />
+          </label>
+        </div>
+        <label for="asPlan">Plan (Ksh per month)
+          <input class="field" id="asPlan" type="number" min="0" step="1" inputmode="numeric" value="1500" />
+        </label>
+        <p class="autherror" id="addShopError" role="alert" hidden></p>
+        <button class="btn btn--primary btn--block btn--lg" type="submit" id="addShopSubmit">Create the shop</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- one shop, in detail -->
+  <div class="adminmodal" id="detailsModal" hidden role="dialog" aria-modal="true" aria-labelledby="detailsTitle">
+    <div class="adminmodal__backdrop" data-close-modal="detailsModal"></div>
+    <div class="adminmodal__panel">
+      <div class="adminmodal__head">
+        <h2 id="detailsTitle">Shop</h2>
+        <button class="iconbtn" type="button" data-close-modal="detailsModal" aria-label="Close">
+          <svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <div id="detailsBody"><p class="sub">Loading…</p></div>
+    </div>
+  </div>
+
+  <div class="toastwrap" id="toasts" aria-live="polite"></div>
 </main>
 <script>
 (function () {
   /* Same rule as the login page: empty for same-origin, absolute when the
-     console is served from GitHub Pages and the API lives elsewhere. */
+     console is served from another host and the API lives elsewhere. */
   var API = ${JSON.stringify(process.env.API_URL || '')};
 
   var state = { me: null, totals: null, shops: [], sessions: [], liveOnly: true };
@@ -1858,6 +1936,36 @@ function adminPage() {
     });
   }
 
+  function kesShort(n) {
+    var v = Number(n) || 0;
+    return 'Ksh ' + v.toLocaleString('en-KE', { maximumFractionDigits: 0 });
+  }
+
+  /* ------------------------------------------------- toast + modal helpers
+
+     The v1 page used window.alert for everything. A console used in front of
+     clients deserves sentences, not bells. */
+  function toast(msg) {
+    var host = el('toasts');
+    var div = document.createElement('div');
+    div.className = 'admintoast';
+    div.textContent = msg;
+    host.appendChild(div);
+    setTimeout(function () { div.remove(); }, 4200);
+  }
+
+  function openModal(id) { el(id).hidden = false; }
+  function closeModal(id) { el(id).hidden = true; }
+
+  document.addEventListener('click', function (ev) {
+    var closer = ev.target.closest('[data-close-modal]');
+    if (closer) return closeModal(closer.getAttribute('data-close-modal'));
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    ['addShopModal', 'detailsModal'].forEach(function (id) { closeModal(id); });
+  });
+
   function api(path, opts) {
     opts = opts || {};
     return fetch(API + path, {
@@ -1886,9 +1994,7 @@ function adminPage() {
     });
   }
 
-  /* ------------------------------------------------------------------
-     The door
-     ------------------------------------------------------------------ */
+  /* ------------------------------------------------------------- the door */
   var pendingEmail = '';
   var emailBox = el('adminEmailError');
   var codeBox = el('adminCodeError');
@@ -1950,15 +2056,45 @@ function adminPage() {
       });
   };
 
-  el('adminSignOut').onclick = function () {
-    /* Destructive, so confirm — same rule as the shop's sign-out. */
-    if (!confirm('Sign out of the platform console?')) return;
-    api('/api/auth/signout', { method: 'POST' }).then(function () { location.reload(); });
-  };
+  function digitsOf(v) {
+    var out = '';
+    var s = String(v || '');
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charAt(i);
+      if (c >= '0' && c <= '9') out += c;
+    }
+    return out;
+  }
 
-  /* ------------------------------------------------------------------
-     The console
-     ------------------------------------------------------------------ */
+  /* ------------------------------------------------------- platform health
+
+     The v1 console showed money and called itself "everything is fine". This
+     strip says what the platform knows: the database answers, the mailer
+     answers, and which environment this is. /api/health is public and safe. */
+  function chip(label, value, level) {
+    var dot = level === 'ok' ? 'admindot' : level === 'warn' ? 'admindot admindot--warn' : 'admindot admindot--fail';
+    return '<span class="adminhealth__item"><span class="' + dot + '"></span><span><b>' + esc(label) + '</b> · ' + esc(value) + '</span></span>';
+  }
+
+  function paintHealth(h) {
+    var parts = [];
+    var db = h && h.database && h.database.ok ? 'answers' : 'not answering';
+    parts.push(chip('Database', db, h && h.database && h.database.ok ? 'ok' : 'fail'));
+    var mail = h && h.mail ? h.mail : null;
+    if (mail && mail.driver === 'smtp' && mail.ok) parts.push(chip('Mail', 'smtp ok', 'ok'));
+    else if (mail && mail.driver === 'console') parts.push(chip('Mail', 'console — codes go to the log', 'warn'));
+    else parts.push(chip('Mail', mail && mail.error ? mail.error : 'not answering', 'fail'));
+    parts.push(chip('Environment', h && h.env === 'production' ? 'production' : String((h && h.env) || 'unknown'), 'ok'));
+    el('adminHealth').innerHTML = parts.join('');
+  }
+
+  function loadHealth() {
+    return api('/api/health').then(paintHealth).catch(function () {
+      paintHealth(null);
+    });
+  }
+
+  /* ------------------------------------------------------------ the console */
   function stat(label, value, note) {
     return '<div class="adminstat"><p class="adminstat__k">' + esc(label) + '</p>' +
       '<p class="adminstat__v">' + esc(value) + '</p>' +
@@ -1967,22 +2103,29 @@ function adminPage() {
 
   function paint() {
     var t = state.totals || {};
+    var shops = state.shops;
+    var mrr = shops.reduce(function (sum, s) {
+      return sum + (s.suspended ? 0 : (Number(s.plan) || 0));
+    }, 0);
+    var paying = shops.filter(function (s) { return !s.suspended; }).length;
+
     el('adminStats').innerHTML =
       stat('Shops', t.shops, t.newShops7d ? t.newShops7d + ' new this week' : '') +
+      stat('Monthly recurring', kesShort(mrr), paying + ' paying') +
       stat('Signed in now', t.liveLogins, 'live sessions') +
       stat('Taken today', kes(t.salesToday), 'every shop') +
-      stat('Taken all time', kes(t.salesAll), '') +
+      stat('All time', kes(t.salesAll), '') +
       stat('Credit out', kes(t.creditOut), 'owed by customers');
 
-    var shops = state.shops;
     el('shopsSub').textContent = shops.length + (shops.length === 1 ? ' shop' : ' shops') +
-      ', newest first.';
+      ', newest first · MRR counts active shops';
 
     el('shopsBody').innerHTML = shops.map(function (s) {
       return '<tr' + (s.suspended ? ' class="is-paused"' : '') + '>' +
         '<td><b>' + esc(s.name) + '</b><span class="adminsub">' + esc(s.branch) +
           (s.hasMpesa ? ' · M-Pesa ready' : ' · no till yet') + '</span></td>' +
         '<td>' + esc(s.ownerName || '—') + '<span class="adminsub">' + esc(s.ownerEmail || '') + '</span></td>' +
+        '<td class="num">' + kesShort(s.plan) + '<span class="adminsub">/month</span></td>' +
         '<td class="num">' + s.liveSessions + '</td>' +
         '<td class="num">' + kes(s.salesToday) + '</td>' +
         '<td class="num">' + kes(s.lifetimeSales) + '<span class="adminsub">' + s.sales + ' receipts</span></td>' +
@@ -1991,7 +2134,9 @@ function adminPage() {
           ? '<span class="pill low">Paused</span>'
           : '<span class="pill ok">Active</span>') + '</td>' +
         '<td class="admintable__act">' +
-          '<button type="button" class="btn btn--ghost btn--sm" data-open-shop="' + esc(s.id) + '">Details</button>' +
+          '<button type="button" class="btn btn--ghost btn--sm" data-open-shop="' + esc(s.id) + '">Details</button> ' +
+          '<button type="button" class="btn btn--ghost btn--sm" data-pause-shop="' + esc(s.id) + '">' +
+            (s.suspended ? 'Resume' : 'Pause') + '</button>' +
         '</td>' +
       '</tr>';
     }).join('');
@@ -2021,7 +2166,11 @@ function adminPage() {
   }
 
   function load() {
-    return api('/api/admin/overview').then(function (data) {
+    return Promise.all([
+      api('/api/admin/overview'),
+      loadHealth()
+    ]).then(function (results) {
+      var data = results[0];
       state.me = data.admin;
       state.totals = data.totals;
       state.shops = data.shops;
@@ -2032,6 +2181,14 @@ function adminPage() {
       el('adminSignOut').hidden = false;
       el('adminLogin').hidden = true;
       el('adminApp').hidden = false;
+
+      /* The one-account banner: shown only when this admin owns a shop. */
+      if (data.admin.shopId) {
+        el('ownShopName').textContent = data.admin.shopName || 'Your shop';
+        el('ownShopBanner').hidden = false;
+      } else {
+        el('ownShopBanner').hidden = true;
+      }
       paint();
     });
   }
@@ -2062,38 +2219,191 @@ function adminPage() {
     });
   };
 
+  /* Pause with a reason the owner can act on. The reason is written to the
+     audit log and shown on the owner's sign-in refusal. */
+  function pauseShop(shop) {
+    if (shop.suspended) {
+      if (!confirm('Resume ' + shop.name + '? Its owner can sign in and sell again.')) return;
+      api('/api/admin/shops/' + shop.id + '/resume', { method: 'POST' })
+        .then(function () { toast(shop.name + ' resumed.'); return load(); })
+        .catch(function (err) { toast(err.message); });
+      return;
+    }
+    var reason = window.prompt(
+      'Pause ' + shop.name + '?\\n\\n' +
+      'Its owner is signed out immediately and cannot sell until you resume it.\\n' +
+      'Nothing is deleted.\\n\\n' +
+      'Reason (the owner sees this on their sign-in screen):',
+      'Paused until payment'
+    );
+    if (reason === null) return;
+    api('/api/admin/shops/' + shop.id + '/pause', { method: 'POST', body: { reason: reason || 'Paused by the platform admin' } })
+      .then(function () { toast(shop.name + ' paused.'); return load(); })
+      .catch(function (err) { toast(err.message); });
+  }
+
   el('shopsBody').addEventListener('click', function (ev) {
-    var btn = ev.target.closest('[data-open-shop]');
-    if (!btn) return;
-    var shop = state.shops.filter(function (s) { return s.id === btn.dataset.openShop; })[0];
-    if (!shop) return;
-
-    var action = shop.suspended
-      ? 'resume'
-      : 'pause';
-    var msg = shop.suspended
-      ? 'Resume ' + shop.name + '? Its owner will be able to sign in and sell again.'
-      : 'Pause ' + shop.name + '?\\n\\nIts owner is signed out immediately and cannot sell until you resume it. ' +
-        'Nothing is deleted: receipts, stock and customers stay exactly as they are.';
-    if (!confirm(msg)) return;
-
-    var body = action === 'pause' ? { reason: 'Paused from the console' } : undefined;
-    api('/api/admin/shops/' + shop.id + '/' + action, { method: 'POST', body: body })
-      .then(function () { return load(); })
-      .catch(function (err) { alert(err.message); });
+    var openBtn = ev.target.closest('[data-open-shop]');
+    if (openBtn) {
+      openDetails(openBtn.getAttribute('data-open-shop'));
+      return;
+    }
+    var pauseBtn = ev.target.closest('[data-pause-shop]');
+    if (pauseBtn) {
+      var shop = state.shops.filter(function (s) { return s.id === pauseBtn.getAttribute('data-pause-shop'); })[0];
+      if (shop) pauseShop(shop);
+    }
   });
 
   el('sessionsBody').addEventListener('click', function (ev) {
     var btn = ev.target.closest('[data-end-session]');
     if (!btn) return;
     if (!confirm('End this session? That device will have to sign in again.')) return;
-    api('/api/admin/sessions/' + btn.dataset.endSession + '/end', { method: 'POST' })
-      .then(function () { return loadSessions(); })
-      .catch(function (err) { alert(err.message); });
+    api('/api/admin/sessions/' + btn.getAttribute('data-end-session') + '/end', { method: 'POST' })
+      .then(function () { toast('Session ended.'); return loadSessions(); })
+      .catch(function (err) { toast(err.message); });
   });
 
-  /* An admin does not sit on this screen all day; refresh the live list while
-     it is open, and stop when the tab is hidden. */
+  /* ------------------------------------------------------------ add shop */
+  el('addShopBtn').onclick = function () {
+    el('addShopModal').hidden = false;
+    el('addShopError').hidden = true;
+    el('addShopSubmit').disabled = false;
+    el('asShop').focus();
+  };
+
+  el('asSelf').onchange = function () {
+    el('asClientFields').hidden = this.checked;
+  };
+
+  el('addShopForm').onsubmit = function (ev) {
+    ev.preventDefault();
+    var box = el('addShopError');
+    box.hidden = true;
+
+    var shop = el('asShop').value.trim();
+    if (!shop) { box.textContent = 'Give the shop a name.'; box.hidden = false; el('asShop').focus(); return; }
+    var plan = Math.max(0, Number(el('asPlan').value) || 0);
+    var self = el('asSelf').checked;
+
+    var body = { shop: shop, planKes: plan, attachToSelf: self };
+    if (!self) {
+      var name = el('asOwnerName').value.trim();
+      var email = el('asOwnerEmail').value.trim().toLowerCase();
+      if (!name) { box.textContent = "Enter the owner's name."; box.hidden = false; el('asOwnerName').focus(); return; }
+      if (!email || email.indexOf('@') < 1) { box.textContent = "Enter the owner's email."; box.hidden = false; el('asOwnerEmail').focus(); return; }
+      body.ownerName = name;
+      body.ownerEmail = email;
+    }
+
+    el('addShopSubmit').disabled = true;
+    api('/api/admin/shops', { method: 'POST', body: body }).then(function (data) {
+      el('addShopSubmit').disabled = false;
+      if (data.attached) {
+        toast('Your shop is attached. One sign-in, both places.');
+        location.href = '../dashboard/';
+        return;
+      }
+      closeModal('addShopModal');
+      if (data.emailed === false) {
+        toast(data.note || 'Shop created, but the code email could not be sent. Fix the mailer, then the owner signs in with a code.');
+      } else {
+        toast('Shop “' + data.shop.name + '” created — code sent to ' + (body.ownerEmail || 'them') + '.');
+      }
+      el('addShopForm').reset();
+      el('asPlan').value = '1500';
+      el('asClientFields').hidden = false;
+      load();
+    }).catch(function (err) {
+      el('addShopSubmit').disabled = false;
+      box.textContent = err.message;
+      box.hidden = false;
+    });
+  };
+
+  /* ----------------------------------------------------------- details */
+  function detailTile(label, value) {
+    return '<div class="adminstat"><p class="adminstat__k">' + esc(label) + '</p>' +
+      '<p class="adminstat__v">' + esc(value) + '</p></div>';
+  }
+
+  function openDetails(shopId) {
+    openModal('detailsModal');
+    el('detailsBody').innerHTML = '<p class="sub">Loading…</p>';
+    api('/api/admin/shops/' + shopId).then(function (d) {
+      var shop = d.shop || {};
+      el('detailsTitle').textContent = shop.name || 'Shop';
+      var html = '';
+      html += '<p class="sub">' + esc(shop.branch || '') + (shop.phone ? ' · ' + esc(shop.phone) : '') +
+        ' · plan ' + kesShort(shop.plan) + '/mo' + (shop.suspendedReason ? ' · <b>Paused:</b> ' + esc(shop.suspendedReason) : '') + '</p>';
+      html += '<div class="admingrid">' +
+        detailTile('Products', d.products && d.products.count != null ? String(d.products.count) : '—') +
+        detailTile('Stock value', d.products ? kes(d.products.stockValue) : '—') +
+        detailTile('Owner', d.shop.ownerName || '—') +
+        detailTile('Last seen', when(d.shop.ownerLastSeen || d.shop.owner_last_seen)) +
+      '</div>';
+
+      html += '<h3 class="adminpanel__h" style="margin:14px 0 6px">M-Pesa</h3>';
+      var tills = d.tills || [];
+      html += tills.length ? '<div class="admintablewrap"><table class="admintable admintable--tight"><thead><tr><th>Label</th><th>Till</th><th>Environment</th><th>Secrets</th></tr></thead><tbody>' +
+        tills.map(function (t) {
+          return '<tr><td>' + esc(t.label) + (t.isDefault ? ' <span class="adminsub">default</span>' : '') + '</td>' +
+            '<td class="num">' + esc(t.shortcode) + '</td>' +
+            '<td>' + esc(t.environment) + '</td>' +
+            '<td>' + (t.configured ? '<span class="pill ok">Yes</span>' : '<span class="pill low">Missing</span>') + '</td></tr>';
+        }).join('') + '</tbody></table></div>'
+      : '<p class="sub">No M-Pesa till configured yet.</p>';
+
+      html += '<h3 class="adminpanel__h" style="margin:14px 0 6px">Last 30 days</h3>';
+      var takings = d.takings || [];
+      html += takings.length ? '<div class="admintablewrap"><table class="admintable admintable--tight"><thead><tr><th>Day</th><th class="num">Receipts</th><th class="num">Takings</th><th class="num">Credit given</th></tr></thead><tbody>' +
+        takings.map(function (day) {
+          return '<tr><td>' + esc(String(day.on).slice(0, 10)) + '</td>' +
+            '<td class="num">' + day.receipts + '</td>' +
+            '<td class="num">' + kes(day.gross) + '</td>' +
+            '<td class="num">' + kes(day.credit) + '</td></tr>';
+        }).join('') + '</tbody></table></div>'
+      : '<p class="sub">No sales yet in the last 30 days.</p>';
+
+      html += '<h3 class="adminpanel__h" style="margin:14px 0 6px">Notes</h3>';
+      var notes = d.notes || [];
+      html += notes.length ? notes.map(function (n) {
+        return '<div class="adminnote"><span>' + esc(n.note) + '</span><small>' + esc(n.author || 'Platform') + ' · ' + esc(when(n.at)) + '</small></div>';
+      }).join('') : '<p class="sub">No notes yet.</p>';
+      html += '<form id="detailsNoteForm" style="display:flex;gap:8px;margin-top:10px">' +
+        '<input class="field" id="detailsNote" placeholder="Private note about this shop…" style="flex:1" autocomplete="off" />' +
+        '<button class="btn btn--primary btn--sm" type="submit">Add</button></form>';
+
+      html += '<div class="adminactions" style="margin-top:16px">' +
+        '<button class="btn btn--ghost" id="detailsPauseBtn" type="button">' +
+          (shop.suspended ? 'Resume this shop' : 'Pause this shop') + '</button></div>';
+
+      el('detailsBody').innerHTML = html;
+
+      var noteForm = el('detailsNoteForm');
+      noteForm.onsubmit = function (ev) {
+        ev.preventDefault();
+        var field = el('detailsNote');
+        var text = field.value.trim();
+        if (!text) return;
+        api('/api/admin/notes', { method: 'POST', body: { shopId: shopId, note: text } })
+          .then(function () { openDetails(shopId); toast('Note added.'); })
+          .catch(function (err) { toast(err.message); });
+      };
+
+      el('detailsPauseBtn').onclick = function () { closeModal('detailsModal'); pauseShop(state.shops.filter(function (s) { return s.id === shopId; })[0] || { id: shopId, name: shop.name, suspended: shop.suspended }); };
+    }).catch(function (err) {
+      el('detailsBody').innerHTML = '<p class="autherror">' + esc(err.message) + '</p>';
+    });
+  }
+
+  /* Sign out lives in the header; confirm before asking the server. */
+  el('adminSignOut').onclick = function () {
+    if (!confirm('Sign out of the platform console?')) return;
+    api('/api/auth/signout', { method: 'POST' }).then(function () { location.reload(); });
+  };
+
+  /* --------------------------------------------------- live refresh timer */
   var timer = null;
   function startTimer() {
     stopTimer();
@@ -2107,7 +2417,6 @@ function adminPage() {
     if (!document.hidden) loadSessions().catch(function () {});
   });
 
-  /* ------------------------------------------------------------------ */
   load().then(startTimer, function (err) {
     if (err.status === 401 || err.status === 403) return showDoor();
     showDoor();
@@ -2124,7 +2433,7 @@ function adminPage() {
 <meta name="theme-color" content="#1B4A63" />
 <title>Platform console — ${escapeHtml(content.brand.name)}</title>
 <meta name="robots" content="noindex" />
-<meta name="description" content="The Shop Yangu Kenya platform console: signed-in shops, live sessions and shop status." />
+<meta name="description" content="The Shop Yangu Kenya platform console: client shops, what they owe, who is signed in, and the tools to onboard a new shop." />
 <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="../styles.css" />
 <link rel="stylesheet" href="../app/app.css" />
@@ -2132,7 +2441,6 @@ function adminPage() {
 </head>
 <body class="page-admin">
 ${icons}
-<a class="skip" href="#main">Skip to content</a>
 ${body}
 </body>
 </html>

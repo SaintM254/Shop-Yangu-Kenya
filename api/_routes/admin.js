@@ -143,7 +143,10 @@ export default function (router) {
     });
 
     return {
-      admin: { name: s.name, email: s.email },
+      /* shopId/shopName: one address may be both the platform admin and the
+         owner of its own shop (one sign-in, both places). The console shows
+         an "Open your shop" card when it is set. */
+      admin: { name: s.name, email: s.email, shopId: s.shop_id || null, shopName: s.shop_name || null },
       totals: shape.adminTotals(data.totals),
       shops: data.shops.map(shape.adminShop),
       sessions: data.sessions.map(shape.adminSession),
@@ -301,6 +304,135 @@ export default function (router) {
   });
 
   /* ------------------------------------------------------------------ notes */
+
+  /* ------------------------------------------------------------ add a shop
+
+     Onboarding, from the console. Two very different jobs, decided up front so
+     a half-created shop can never be left behind:
+
+       attachToSelf: this platform admin runs a shop too — attach THEIR login
+         to the new shop. One sign-in, both places. Their sessions are
+         re-pointed at the shop so no sign-out round trip is needed.
+
+       client: a different owner entirely. Makes the shop and the owner's
+         login, then emails a code and a link to /auth/link/. The email is a
+         welcome, not a password reset — they have never met the sender. */
+  router.post('/api/admin/shops', async (req) => {
+    const s = requireSuperAdmin(req);
+
+    const shopName = String((req.body || {}).shop || '').trim();
+    if (!shopName) throw badRequest('Give the shop a name.');
+    const plan = Math.max(0, Number((req.body || {}).planKes) || 1500);
+    const attachToSelf = Boolean((req.body || {}).attachToSelf);
+
+    /* Everything that can refuse the request is checked BEFORE any row is
+       written, so a failure here changes nothing. */
+    if (attachToSelf && s.shop_id) throw badRequest('This account already owns a shop.');
+
+    let ownerEmail = '';
+    let ownerName = '';
+    if (!attachToSelf) {
+      ownerName = String((req.body || {}).ownerName || '').trim();
+      ownerEmail = String((req.body || {}).ownerEmail || '').trim().toLowerCase();
+      if (!auth.looksLikeEmail(ownerEmail)) throw badRequest('That does not look like an email address.');
+      if (!ownerName) throw badRequest("Enter the owner's name.");
+      const dupe = await db.one('select 1 from logins where email = $1', [ownerEmail]);
+      if (dupe) throw badRequest('That address already has an account. Sign them in instead of creating a second shop.');
+    }
+
+    /* Every DB write happens in one transaction, so a half-created shop can
+       never be left behind. The email cannot join a transaction, so it is sent
+       after the commit below. (The pre-check above catches duplicates first;
+       the unique index is the backstop for a race, and it maps to the same
+       refusal rather than a 500.) */
+    let created;
+    try {
+      created = await db.tx({ superAdmin: true }, async (c) => {
+        const shop = await db.oneIn(
+          c,
+          `insert into shops (name, plan_kes)
+           values ($1, $2)
+           returning id, name`,
+          [shopName, plan]
+        );
+
+        /* The console's own note, so a later admin knows how this shop got here. */
+        await c.query(
+          `insert into admin_notes (shop_id, note, created_by)
+           values ($1, $2, $3)`,
+          [shop.id, attachToSelf ? 'Created by the platform, attached to the admin account.' : 'Created by the platform for a client.', s.login_id]
+        );
+
+        if (attachToSelf) {
+          await c.query('update logins set shop_id = $1, updated_at = now() where id = $2', [shop.id, s.login_id]);
+          /* Re-point this session (and any others of theirs) at the shop, or the
+             next request to the shop app still 403s until they sign in again. */
+          await c.query('update sessions set shop_id = $1 where login_id = $2 and revoked_at is null', [shop.id, s.login_id]);
+          await c.query(
+            `insert into audit_entries (shop_id, login_id, action, detail)
+             values ($1, $2, 'admin.shop_created_self', $3)`,
+            [shop.id, s.login_id, shopName]
+          );
+          return { shop, owner: null };
+        }
+
+        const owner = await db.oneIn(
+          c,
+          `insert into logins (shop_id, email, name, role)
+           values ($1, $2, $3, 'owner')
+           returning id`,
+          [shop.id, ownerEmail, ownerName]
+        );
+        await c.query(
+          `insert into audit_entries (shop_id, login_id, action, detail)
+           values ($1, $2, 'admin.shop_created', $3)`,
+          [shop.id, s.login_id, ownerEmail]
+        );
+        return { shop, owner };
+      });
+    } catch (err) {
+      if (err && err.code === '23505') {
+        throw badRequest('That address already has an account. Sign them in instead of creating a second shop.');
+      }
+      throw err;
+    }
+
+    if (attachToSelf) {
+      return { ok: true, attached: true, shop: { id: created.shop.id, name: created.shop.name } };
+    }
+
+    const { shop, owner } = created;
+
+    /* Outside the transaction: issue the code and the link, email them, and
+       keep the shop if the mailer is down. */
+    let emailed = true;
+    try {
+      const code = await auth.issueCode(owner.id, 'signin');
+      const { token } = await auth.issueLink(owner.id, 'signin');
+      await sendMail({
+        ...emails.signinEmail({
+          code,
+          link: auth.linkUrl('/auth/link/', token),
+          shopName: shop.name,
+          personName: ownerName,
+          minutes: env.OTP_MINUTES,
+        }),
+        to: ownerEmail,
+      });
+    } catch (err) {
+      /* The shop exists; the email did not leave. The shop is kept and the
+         failure is named, so the fix is "repair the mailer and resend", not
+         "recreate everything". */
+      emailed = false;
+      console.error('[admin] welcome email failed:', err.message);
+    }
+
+    return {
+      ok: true, created: true, emailed,
+      shop: { id: shop.id, name: shop.name },
+      note: emailed ? undefined : 'The shop was created, but the code email could not be sent. Fix the mailer settings, then have the owner use “sign in with a code by email” on the sign-in page.',
+    };
+  });
 
   router.post('/api/admin/notes', async (req) => {
     const s = requireSuperAdmin(req);

@@ -206,7 +206,7 @@ export default function (router) {
           role: result.login.role,
           shopId: result.shopId,
         },
-        next: result.login.role === 'super_admin' ? 'admin' : 'dashboard',
+        next: result.shopId ? 'dashboard' : 'admin',
       },
       session.cookie
     );
@@ -229,7 +229,7 @@ export default function (router) {
           role: session.login.role,
           shopId: session.shopId,
         },
-        next: session.login.role === 'super_admin' ? 'admin' : 'dashboard',
+        next: session.shopId ? 'dashboard' : 'admin',
       },
       session.cookie
     );
@@ -335,7 +335,7 @@ export default function (router) {
           role: login.role,
           shopId: login.shop_id,
         },
-        next: login.role === 'super_admin' ? 'admin' : 'dashboard',
+        next: login.shop_id ? 'dashboard' : 'admin',
       },
       session.cookie
     );
@@ -349,7 +349,7 @@ export default function (router) {
   router.post('/api/auth/link', async (req, res) => {
     const login = await auth.redeemLink(String((req.body || {}).token || ''));
     if (!login) throw badRequest('That link has expired or was already used. Ask for a new one.');
-    if (login.role !== 'owner') {
+    if (!(login.role === 'owner' || (login.role === 'super_admin' && login.shop_id))) {
       throw badRequest('That link is for the platform console. Open /admin/link/.');
     }
     const session = await auth.createSession(login, req.req, { shopId: login.shop_id || null });

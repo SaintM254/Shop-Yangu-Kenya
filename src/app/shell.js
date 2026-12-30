@@ -213,6 +213,34 @@ function navButton([id, ic, label], onPick, extraClass) {
   return a;
 }
 
+/* The one login that runs both places: platform admin and this shop's owner.
+   It gets a direct line to the console at the foot of the menu, on purpose —
+   the console is where shops are added and paused, and it should never be a
+   place you reach by accident. */
+function paintConsole() {
+  const show = S.user && S.user.role === 'super_admin';
+  const build = (extraClass) => {
+    const a = el('a', 'navlink navlink--console' + (extraClass ? ' ' + extraClass : ''));
+    a.href = '../admin/';
+    a.innerHTML = icon('shield-check') + '<span>Platform console</span>';
+    return a;
+  };
+
+  const rail = $('#railConsole');
+  rail.innerHTML = '';
+  rail.hidden = !show;
+  if (show) rail.appendChild(build(''));
+
+  const drawer = $('#drawerConsole');
+  drawer.innerHTML = '';
+  drawer.hidden = !show;
+  if (show) {
+    const a = build('drawerconsole__link');
+    a.addEventListener('click', closeDrawer);
+    drawer.appendChild(a);
+  }
+}
+
 function paintNav() {
   const groups = navGroups();
 
@@ -247,6 +275,8 @@ function paintNav() {
   $('#topRole').textContent = 'Shop owner';
   $('#drawerShopName').textContent = S.shop.name;
   $('#drawerWho').textContent = S.user.name;
+
+  paintConsole();
 }
 
 /* The mark in the rail and the phone bar is the way home inside the app.
