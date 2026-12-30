@@ -208,11 +208,12 @@ to **None** (a browser step — no deploy depends on it either way).
 
 `.github/workflows/site-check.yml` loads the live Vercel site in headless
 Chromium (no horizontal scroll at 360/768/1280 px, no JS errors, fonts present,
-links resolve). It cannot be triggered by Vercel finishing, so it is manual —
-**Actions → Check the live site → Run workflow**; the "Site address" box
-overrides the committed default. The `SITE_URL` repository variable is not
+links resolve). It runs on every push to `main` and by hand — **Actions →
+Check the live site → Run workflow**; the "Site address" box overrides the
+committed default for one run. The `SITE_URL` repository variable is not
 read: a stale variable pointing at the retired Pages path made the check fail
-with 404s while the site was fine.
+with 404s while the site was fine. `.github/workflows/build.yml` keeps the
+build itself green on PRs and pushes.
 
 ## Layout
 

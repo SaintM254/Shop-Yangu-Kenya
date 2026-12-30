@@ -93,9 +93,12 @@ remove the leftover artifact entirely, set **Settings → Pages → Source** to
 
 `.github/workflows/site-check.yml` loads the live Vercel site in headless
 Chromium (no horizontal scroll at 360/768/1280 px, no JS errors, fonts present,
-links resolve). It cannot be triggered by Vercel finishing, so it is manual —
-start it from **Actions → Check the live site → Run workflow**, and use the
-"Site address" box only if you ever check a different address.
+links resolve). It runs on every push to `main` and by hand from
+**Actions → Check the live site → Run workflow** — it cannot wait for Vercel to
+finish, so if it ever passes against the previous deployment, re-run it once
+the Vercel deploy has landed. The "Site address" box overrides the address for
+one run only. `.github/workflows/build.yml` keeps the build itself green on
+pull requests and pushes.
 
 ### If something goes wrong
 
